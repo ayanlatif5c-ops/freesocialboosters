@@ -1,0 +1,13 @@
+{
+    "bot_settings": {
+        "bot_name": "PR Numbers Bot",
+        "bot_token": "8918537515:AAHNTxiGIVGC9xypCijhyBzqbNDVkHLtY1Y",
+        "admin_id": 5622194971,
+        "channel_id": "@PRNumbers"
+    },
+    "app_settings": {
+        "language": "ur",
+        "timezone": "Asia/Karachi",
+        "database_type": "sqlite"
+    }
+}

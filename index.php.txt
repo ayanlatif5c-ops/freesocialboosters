@@ -1,0 +1,106 @@
+<?php
+// --- CONFIGURATION ---
+$token = "8918537515:AAHNTxiGIVGC9xypCijhyBzqbNDVkHLtY1Y";
+$channel_id = "@PRNumbers";
+$admin_id = 5622194971;
+$website = "https://api.telegram.org/bot".$token;
+
+// Database Connection
+$db = new PDO('sqlite:social_bot.db');
+$db->exec("CREATE TABLE IF NOT EXISTS users (user_id INTEGER PRIMARY KEY, referred_by INTEGER, refers_count INTEGER DEFAULT 0)");
+
+// Get Update from Telegram
+$content = file_get_contents("php://input");
+$update = json_decode($content, true);
+
+if (!$update) {
+    echo "Bot is alive!";
+    exit;
+}
+
+$message = $update['message'] ?? null;
+$callback_query = $update['callback_query'] ?? null;
+
+if ($message) {
+    $chat_id = $message['chat']['id'];
+    $text = $message['text'];
+    $username = $message['from']['username'] ?? "User";
+
+    // Start Command & Referral Logic
+    if (strpos($text, '/start') === 0) {
+        $stmt = $db->prepare("INSERT OR IGNORE INTO users (user_id) VALUES (?)");
+        $stmt->execute([$chat_id]);
+
+        $parts = explode(' ', $text);
+        if (isset($parts[1]) && is_numeric($parts[1]) && $parts[1] != $chat_id) {
+            $stmt = $db->prepare("UPDATE users SET referred_by = ? WHERE user_id = ? AND referred_by IS NULL");
+            $stmt->execute([$parts[1], $chat_id]);
+        }
+
+        if (check_sub($chat_id, $channel_id, $token)) {
+            show_platforms($chat_id, $website);
+        } else {
+            $keyboard = [
+                'inline_keyboard' => [
+                    [['text' => '📢 Join Channel', 'url' => "https://t.me/".str_replace('@','',$channel_id)]],
+                    [['text' => '✅ Verify', 'callback_data' => 'verify']]
+                ]
+            ];
+            send_message($chat_id, "👋 Pehle channel join karein!", $keyboard, $website);
+        }
+    } else {
+        // Simple Order Message
+        send_message($admin_id, "📥 ORDER: @$username: $text", null, $website);
+        send_message($chat_id, "✅ Order Admin ko bhej diya gaya hai!", null, $website);
+    }
+}
+
+if ($callback_query) {
+    $chat_id = $callback_query['message']['chat']['id'];
+    $data = $callback_query['data'];
+
+    if ($data == "verify") {
+        if (check_sub($chat_id, $channel_id, $token)) {
+            show_platforms($chat_id, $website);
+        } else {
+            answer_callback($callback_query['id'], "❌ Join nahi kiya!", $website);
+        }
+    } elseif ($data == "plat_insta") {
+        $keyboard = [
+            'inline_keyboard' => [
+                [['text' => '🎁 Free Claim', 'callback_data' => 'order_f']],
+                [['text' => '🔗 Refer & Earn', 'callback_data' => 'insta_refer']]
+            ]
+        ];
+        edit_message($chat_id, $callback_query['message']['message_id'], "Instagram Menu:", $keyboard, $website);
+    }
+}
+
+// --- FUNCTIONS ---
+function send_message($chat_id, $text, $keyboard, $website) {
+    $url = $website."/sendMessage?chat_id=".$chat_id."&text=".urlencode($text);
+    if ($keyboard) $url .= "&reply_markup=".json_encode($keyboard);
+    file_get_contents($url);
+}
+
+function edit_message($chat_id, $msg_id, $text, $keyboard, $website) {
+    $url = $website."/editMessageText?chat_id=".$chat_id."&message_id=".$msg_id."&text=".urlencode($text)."&reply_markup=".json_encode($keyboard);
+    file_get_contents($url);
+}
+
+function answer_callback($id, $text, $website) {
+    file_get_contents($website."/answerCallbackQuery?callback_query_id=".$id."&text=".urlencode($text));
+}
+
+function check_sub($user_id, $channel_id, $token) {
+    $url = "https://api.telegram.org/bot$token/getChatMember?chat_id=$channel_id&user_id=$user_id";
+    $res = json_decode(file_get_contents($url), true);
+    $status = $res['result']['status'] ?? '';
+    return in_array($status, ['member', 'administrator', 'creator']);
+}
+
+function show_platforms($chat_id, $website) {
+    $keyboard = ['inline_keyboard' => [[['text' => '📸 Instagram', 'callback_data' => 'plat_insta']]]];
+    send_message($chat_id, "✅ Verified! Ab select karein:", $keyboard, $website);
+}
+?>

@@ -1,0 +1,9 @@
+<?php
+// Errors ko display karne ke bajaye file mein save karne ke liye
+ini_set('display_errors', 0); 
+ini_set('log_errors', 1);
+ini_set('error_log', 'error.log');
+
+// Example: Agar koi database connection fail hota hai to wo yahan record hoga
+error_reporting(E_ALL);
+?>

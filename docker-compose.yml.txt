@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  bot:
+    build: .
+    container_name: telegram_php_bot
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html/
+      # Database file ko persistent rakhne ke liye (optional local check)
+      - ./social_bot.db:/var/www/html/social_bot.db
+    restart: always
+    environment:
+      - TZ=Asia/Karachi

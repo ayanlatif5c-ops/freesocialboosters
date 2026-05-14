@@ -1,0 +1,15 @@
+# Engine start karein
+RewriteEngine On
+
+# Agar request kisi file ya folder ke liye nahi hai
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# To saari requests index.php par bhej dein
+RewriteRule ^(.*)$ index.php [L,QSA]
+
+# Security: Database file ko direct access se bachayein
+<Files "social_bot.db">
+    Order allow,deny
+    Deny from all
+</Files>
